@@ -9,10 +9,18 @@ from datetime import datetime, time
 
 EMOJI = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]")
 URL = re.compile(r"https?://\S+")
+# X 会把裸域名也当链接计 23（2026-12-14 packet.ai 串推实证：自数 251、
+# X 判超 1 字符，删 1 空格才发出；裸域名按 23 重算正好 281）。
+# 只认常见 TLD，避免把 fx.py、版本号之类误判成链接。
+BARE_DOMAIN = re.compile(
+    r"(?<![\w@./-])(?:[a-zA-Z0-9-]+\.)+(?:ai|com|io|dev|org|net|cc|co|app|xyz|me|cn|site|cloud|tech|gg|tv)"
+    r"(?:/[A-Za-z0-9\-._~!$&'()*+,;=:@%]*)*"
+)
 NUM = re.compile(r"\d+(?:\.\d+)?")
 
 def weighted_len(s: str) -> int:
     s = URL.sub("x" * 23, s)
+    s = BARE_DOMAIN.sub("x" * 23, s)
     return sum(2 if ord(c) > 0x2E7F else 1 for c in s)
 
 def units(s: str) -> int:
